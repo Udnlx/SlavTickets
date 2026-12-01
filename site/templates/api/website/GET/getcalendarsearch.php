@@ -14,8 +14,16 @@ if ($input->get['from'] && $input->get['where']) {
         "template=buses_item, station_start.title^=" . $sanitizer->selectorValue($from) . ", station_finish.title^=" . $sanitizer->selectorValue($where)
     );
 
+    // Праздничные дни: 25.12 – 10.01 каждого года
+    $holiday_dates = [
+        '12-25', '12-26', '12-27', '12-28', '12-29', '12-30', '12-31',
+        '01-01', '01-02', '01-03', '01-04', '01-05',
+        '01-06', '01-07', '01-08', '01-09', '01-10',
+    ];
+
     foreach ($bus_pages as $bus_page) {
         $price = 5000;
+        $matched_row = null;
 
         foreach ($bus_page->table_price as $price_row) {
             $nameStation = trim($price_row->name_station);
@@ -26,6 +34,7 @@ if ($input->get['from'] && $input->get['where']) {
 
             if ($startMatch && $finishMatch) {
                 $price = !empty($price_row->price_ticket) ? (float)$price_row->price_ticket : 5000;
+                $matched_row = $price_row;
                 break;
             }
         }
@@ -45,14 +54,63 @@ if ($input->get['from'] && $input->get['where']) {
                             continue;
                         }
 
+                        $month = (string) $bc_item->month;
+
+                        // Праздничная надбавка автобуса
+                        $holiday_price = 0;
+                        if (in_array($month . '-' . $day, $holiday_dates, true)) {
+                            $holiday_price = (int) $bus_page->extra_price;
+                        }
+
+                        // Наценка по календарю наценок автобуса
+                        $extra_price = 0;
+                        foreach ($bus_page->extra_calendar as $ec_item) {
+                            if (!$ec_item->days || !$ec_item->month) continue;
+                            if ((string) $ec_item->month !== $month) continue;
+
+                            foreach (explode(',', $ec_item->days) as $ec_day) {
+                                if (trim($ec_day) === $day) {
+                                    $extra_price = (int) $ec_item->extra_price;
+                                    break 2;
+                                }
+                            }
+                        }
+
+                        // Наценка по календарю отрезков — только для совпавшего маршрута
+                        $piece_price = 0;
+                        if ($matched_row) {
+                            foreach ($bus_page->extra_calendar_piece as $ep_item) {
+                                if (!$ep_item->days || !$ep_item->month) continue;
+                                if ((string) $ep_item->month !== $month) continue;
+
+                                if (trim((string) $ep_item->name_station) !== trim((string) $matched_row->name_station)) continue;
+                                if (trim((string) $ep_item->name_station_finish) !== trim((string) $matched_row->name_station_finish)) continue;
+
+                                foreach (explode(',', $ep_item->days) as $ep_day) {
+                                    if (trim($ep_day) === $day) {
+                                        $piece_price = (int) $ep_item->extra_price;
+                                        break 2;
+                                    }
+                                }
+                            }
+                        }
+
+                        $total_price = $price + $holiday_price + $extra_price + $piece_price;
+
                         $arr_calendar_search[] = [
-                            'date' => $day . '.' . $bc_item->month . '.' . $year,
-                            'price' => $price,
+                            'date' => $day . '.' . $month . '.' . $year,
+                            'price' => $total_price,
+                            'holidayPrice' => $holiday_price,
+                            'extraPrice' => $extra_price,
+                            'piecePrice' => $piece_price,
                         ];
 
                         $arr_calendar_search[] = [
-                            'date' => $day . '.' . $bc_item->month . '.' . $year_plus,
-                            'price' => $price,
+                            'date' => $day . '.' . $month . '.' . $year_plus,
+                            'price' => $total_price,
+                            'holidayPrice' => $holiday_price,
+                            'extraPrice' => $extra_price,
+                            'piecePrice' => $piece_price,
                         ];
                     }
                 }
