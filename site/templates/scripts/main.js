@@ -413,8 +413,8 @@ $(document).on('click', 'button.uk-ticket-button-station-start', function(){
         let s_date = $('#dispatch_date').text();
         s_date = s_date.split('-', 3);
         let date = s_date[2] + '.' + s_date[1] + '.' + s_date[0];
-        var dateFrom = "24.12.2025";
-        var dateTo = "12.01.2026";
+        var dateFrom = "24.12.2026";
+        var dateTo = "12.01.2027";
         var dateCheck = date;
         var d1 = dateFrom.split(".");
         var d2 = dateTo.split(".");
@@ -423,12 +423,43 @@ $(document).on('click', 'button.uk-ticket-button-station-start', function(){
         var to   = new Date(d2[2], parseInt(d2[1])-1, d2[0]);
         var check = new Date(c[2], parseInt(c[1])-1, c[0]);
         let ep = parseInt($('#ep_sum').text());
+        if (Number.isNaN(ep)) ep = 0;
         if (check > from && check < to) {
             console.log('Дата входит в диапазон наценки');
             ticketPrice = parseInt(ticketPrice) + ep;
             basePrice = 5000 + ep;
         } else {
             console.log('Дата не входит в диапазон наценки');
+            ticketPrice = parseInt(ticketPrice);
+            basePrice = 5000
+        }
+
+        let ceText = $('#ce_price').text().replace(/\s/g, '').replace(/[^\d-]/g, '');
+        let ce_price = parseInt(ceText, 10);
+        if (Number.isNaN(ce_price)) ce_price = 0;
+        if (ce_price > 0) {
+            console.log('Есть наценка по календарю');
+            ticketPrice = parseInt(ticketPrice) + ce_price;
+            basePrice = 5000 + ce_price;
+        } else {
+            console.log('Нет наценки по календарю');
+            ticketPrice = parseInt(ticketPrice);
+            basePrice = 5000
+        }
+
+        let piece_date = $('#dispatch_date').text();
+        console.log ('Узнаем наценку на отрезок маршрута');
+        let extraPricePieceText = $('[ssp="'+startStation+'"][sfp="'+finishStation+'"][datep="'+piece_date+'"]').attr('extraprice');
+        let extraPricePiece = parseInt(extraPricePieceText, 10);
+        if (Number.isNaN(extraPricePiece)) extraPricePiece = 0;
+        if (extraPricePiece > 0) {
+            console.log('Есть наценка по отрезку пути на эту дату');
+            console.log (extraPricePiece);
+            ticketPrice = parseInt(ticketPrice) + extraPricePiece;
+            basePrice = 5000 + extraPricePiece;
+        } else {
+            console.log('Нет наценки по отрезку пути на эту дату');
+            console.log (extraPricePiece);
             ticketPrice = parseInt(ticketPrice);
             basePrice = 5000
         }
@@ -442,33 +473,33 @@ $(document).on('click', 'button.uk-ticket-button-station-start', function(){
         }
     }
 
-    let sbidStationStart = $('[ss="'+startStation+'"][sf="'+finishStation+'"]').attr('idss');
-    let sbidStationFinish = $('[ss="'+startStation+'"][sf="'+finishStation+'"]').attr('idsf');
-    let sbDispatchDate = $('#dispatch_date').text();
-    if (sbidStationStart && sbidStationFinish) {
-        console.log ('Параметры по станциям получены, делаем запрос ID рейса в 1С');
-        console.log (sbidStationStart + ' - ' + sbidStationFinish);
-        $.ajax({
-            type: "POST",
-            url: '/sb_get_idbus.php',
-            data: {
-                'sbidStationStart':sbidStationStart,
-                'sbidStationFinish':sbidStationFinish,
-                'sbDispatchDate':sbDispatchDate
-            },
-            beforeSend: function () {
-                //Отрпавили данные
-            },
-            success: function (data) {
-                $('#new_sb_idbus').html(data);
-            },
-            error: function (jqXHR, text, error) {
-                //Ничего не получено, либо получено с ошибкой
-            }
-        });
-    } else {
-        console.log ('Параметры по станциям не получены, оставляем ID рейса в 1С по умолчанию');
-    }
+    // let sbidStationStart = $('[ss="'+startStation+'"][sf="'+finishStation+'"]').attr('idss');
+    // let sbidStationFinish = $('[ss="'+startStation+'"][sf="'+finishStation+'"]').attr('idsf');
+    // let sbDispatchDate = $('#dispatch_date').text();
+    // if (sbidStationStart && sbidStationFinish) {
+    //     console.log ('Параметры по станциям получены, делаем запрос ID рейса в 1С');
+    //     console.log (sbidStationStart + ' - ' + sbidStationFinish);
+    //     $.ajax({
+    //         type: "POST",
+    //         url: '/sb_get_idbus.php',
+    //         data: {
+    //             'sbidStationStart':sbidStationStart,
+    //             'sbidStationFinish':sbidStationFinish,
+    //             'sbDispatchDate':sbDispatchDate
+    //         },
+    //         beforeSend: function () {
+    //             //Отрпавили данные
+    //         },
+    //         success: function (data) {
+    //             $('#new_sb_idbus').html(data);
+    //         },
+    //         error: function (jqXHR, text, error) {
+    //             //Ничего не получено, либо получено с ошибкой
+    //         }
+    //     });
+    // } else {
+    //     console.log ('Параметры по станциям не получены, оставляем ID рейса в 1С по умолчанию');
+    // }
     // ===============================
 });
 
@@ -499,8 +530,8 @@ $(document).on('click', 'button.uk-ticket-button-station-finish', function(){
         let s_date = $('#dispatch_date').text();
         s_date = s_date.split('-', 3);
         let date = s_date[2] + '.' + s_date[1] + '.' + s_date[0];
-        var dateFrom = "24.12.2025";
-        var dateTo = "12.01.2026";
+        var dateFrom = "24.12.2026";
+        var dateTo = "12.01.2027";
         var dateCheck = date;
         var d1 = dateFrom.split(".");
         var d2 = dateTo.split(".");
@@ -509,12 +540,43 @@ $(document).on('click', 'button.uk-ticket-button-station-finish', function(){
         var to   = new Date(d2[2], parseInt(d2[1])-1, d2[0]);
         var check = new Date(c[2], parseInt(c[1])-1, c[0]);
         let ep = parseInt($('#ep_sum').text());
+        if (Number.isNaN(ep)) ep = 0;
         if (check > from && check < to) {
             console.log('Дата входит в диапазон наценки');
             ticketPrice = parseInt(ticketPrice) + ep;
             basePrice = 5000 + ep;
         } else {
             console.log('Дата не входит в диапазон наценки');
+            ticketPrice = parseInt(ticketPrice);
+            basePrice = 5000
+        }
+
+        let ceText = $('#ce_price').text().replace(/\s/g, '').replace(/[^\d-]/g, '');
+        let ce_price = parseInt(ceText, 10);
+        if (Number.isNaN(ce_price)) ce_price = 0;
+        if (ce_price > 0) {
+            console.log('Есть наценка по календарю');
+            ticketPrice = parseInt(ticketPrice) + ce_price;
+            basePrice = 5000 + ce_price;
+        } else {
+            console.log('Нет наценки по календарю');
+            ticketPrice = parseInt(ticketPrice);
+            basePrice = 5000
+        }
+
+        let piece_date = $('#dispatch_date').text();
+        console.log ('Узнаем наценку на отрезок маршрута');
+        let extraPricePieceText = $('[ssp="'+startStation+'"][sfp="'+finishStation+'"][datep="'+piece_date+'"]').attr('extraprice');
+        let extraPricePiece = parseInt(extraPricePieceText, 10);
+        if (Number.isNaN(extraPricePiece)) extraPricePiece = 0;
+        if (extraPricePiece > 0) {
+            console.log('Есть наценка по отрезку пути на эту дату');
+            console.log (extraPricePiece);
+            ticketPrice = parseInt(ticketPrice) + extraPricePiece;
+            basePrice = 5000 + extraPricePiece;
+        } else {
+            console.log('Нет наценки по отрезку пути на эту дату');
+            console.log (extraPricePiece);
             ticketPrice = parseInt(ticketPrice);
             basePrice = 5000
         }
@@ -528,33 +590,33 @@ $(document).on('click', 'button.uk-ticket-button-station-finish', function(){
         }
     }
 
-    let sbidStationStart = $('[ss="'+startStation+'"][sf="'+finishStation+'"]').attr('idss');
-    let sbidStationFinish = $('[ss="'+startStation+'"][sf="'+finishStation+'"]').attr('idsf');
-    let sbDispatchDate = $('#dispatch_date').text();
-    if (sbidStationStart && sbidStationFinish) {
-        console.log ('Параметры по станциям получены, делаем запрос ID рейса в 1С');
-        console.log (sbidStationStart + ' - ' + sbidStationFinish);
-        $.ajax({
-            type: "POST",
-            url: '/sb_get_idbus.php',
-            data: {
-                'sbidStationStart':sbidStationStart,
-                'sbidStationFinish':sbidStationFinish,
-                'sbDispatchDate':sbDispatchDate
-            },
-            beforeSend: function () {
-                //Отрпавили данные
-            },
-            success: function (data) {
-                $('#new_sb_idbus').html(data);
-            },
-            error: function (jqXHR, text, error) {
-                //Ничего не получено, либо получено с ошибкой
-            }
-        });
-    } else {
-        console.log ('Параметры по станциям не получены, оставляем ID рейса в 1С по умолчанию');
-    }
+    // let sbidStationStart = $('[ss="'+startStation+'"][sf="'+finishStation+'"]').attr('idss');
+    // let sbidStationFinish = $('[ss="'+startStation+'"][sf="'+finishStation+'"]').attr('idsf');
+    // let sbDispatchDate = $('#dispatch_date').text();
+    // if (sbidStationStart && sbidStationFinish) {
+    //     console.log ('Параметры по станциям получены, делаем запрос ID рейса в 1С');
+    //     console.log (sbidStationStart + ' - ' + sbidStationFinish);
+    //     $.ajax({
+    //         type: "POST",
+    //         url: '/sb_get_idbus.php',
+    //         data: {
+    //             'sbidStationStart':sbidStationStart,
+    //             'sbidStationFinish':sbidStationFinish,
+    //             'sbDispatchDate':sbDispatchDate
+    //         },
+    //         beforeSend: function () {
+    //             //Отрпавили данные
+    //         },
+    //         success: function (data) {
+    //             $('#new_sb_idbus').html(data);
+    //         },
+    //         error: function (jqXHR, text, error) {
+    //             //Ничего не получено, либо получено с ошибкой
+    //         }
+    //     });
+    // } else {
+    //     console.log ('Параметры по станциям не получены, оставляем ID рейса в 1С по умолчанию');
+    // }
     // ===============================
 });
 
